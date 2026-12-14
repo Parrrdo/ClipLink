@@ -1,4 +1,5 @@
 import cryptoFramework from '@ohos.security.cryptoFramework';
+import util from '@ohos.util';
 
 /**
  * Hash utility - calculates SHA256 hash
@@ -11,8 +12,11 @@ export class HashUtil {
   static async calculateTextHash(text: string): Promise<string> {
     try {
       const mdAlgorithm = cryptoFramework.createMd('SHA256');
+      // TextEncoder 产出标准 UTF-8 字节，与 HTTP 层实际发送的编码一致。
+      // 原先手写的 stringToBytes 按 UTF-16 码元逐个编码，会把 emoji 等
+      // 非 BMP 字符（代理对）编成非法字节，导致哈希与服务端校验不一致。
       const data: cryptoFramework.DataBlob = {
-        data: new Uint8Array(HashUtil.stringToBytes(text))
+        data: new util.TextEncoder().encodeInto(text)
       };
       
       await mdAlgorithm.update(data);
@@ -23,27 +27,6 @@ export class HashUtil {
       console.error('[HashUtil] calculateTextHash error:', JSON.stringify(error));
       throw new Error('Failed to calculate text hash');
     }
-  }
-
-  /**
-   * Convert string to byte array (UTF-8)
-   */
-  private static stringToBytes(str: string): number[] {
-    const bytes: number[] = [];
-    for (let i = 0; i < str.length; i++) {
-      const code = str.charCodeAt(i);
-      if (code <= 0x7f) {
-        bytes.push(code);
-      } else if (code <= 0x7ff) {
-        bytes.push(0xc0 | (code >> 6));
-        bytes.push(0x80 | (code & 0x3f));
-      } else {
-        bytes.push(0xe0 | (code >> 12));
-        bytes.push(0x80 | ((code >> 6) & 0x3f));
-        bytes.push(0x80 | (code & 0x3f));
-      }
-    }
-    return bytes;
   }
 
   /**

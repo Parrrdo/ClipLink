@@ -1,5 +1,6 @@
 import http from '@ohos.net.http';
 import { BusinessError } from '@kit.BasicServicesKit';
+import util from '@ohos.util';
 import { MultipartField } from '../types/ApiTypes';
 
 /**
@@ -54,7 +55,7 @@ export class HttpClient {
    */
   private base64Encode(str: string): string {
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-    const bytes: number[] = this.stringToBytes(str);
+    const bytes = new util.TextEncoder().encodeInto(str);
     let result = '';
     for (let i = 0; i < bytes.length; i += 3) {
       const a: number = bytes[i];
@@ -71,23 +72,6 @@ export class HttpClient {
     return result;
   }
 
-  private stringToBytes(str: string): number[] {
-    const bytes: number[] = [];
-    for (let i = 0; i < str.length; i++) {
-      const code = str.charCodeAt(i);
-      if (code <= 0x7f) {
-        bytes.push(code);
-      } else if (code <= 0x7ff) {
-        bytes.push(0xc0 | (code >> 6));
-        bytes.push(0x80 | (code & 0x3f));
-      } else {
-        bytes.push(0xe0 | (code >> 12));
-        bytes.push(0x80 | ((code >> 6) & 0x3f));
-        bytes.push(0x80 | (code & 0x3f));
-      }
-    }
-    return bytes;
-  }
 
   private parseJson<T>(json: string): T {
     const parsed: T = JSON.parse(json) as T;
